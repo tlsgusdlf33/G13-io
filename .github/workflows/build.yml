@@ -57,12 +57,17 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "dist/vet-bill-check-$VERSION.apk"
           cp app/build/outputs/bundle/release/app-release.aab "dist/vet-bill-check-$VERSION.aab"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify "dist/vet-bill-check-$VERSION.apk"
-          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging "dist/vet-bill-check-$VERSION.apk" \
-            | grep -E "^package: name='com.hs33.vetbill'"
-          for id in 1294808201 4523606771 2224746490 9584361768 3018953417; do
-            unzip -p "dist/vet-bill-check-$VERSION.apk" | strings | grep -q "$id"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump badging \
+            "dist/vet-bill-check-$VERSION.apk" > /tmp/badging.txt
+          grep -E "^package: name='com.hs33.vetbill'" /tmp/badging.txt
+          unzip -p "dist/vet-bill-check-$VERSION.apk" | strings > /tmp/apk-strings.txt
+          for id in 4523606771 2224746490 9584361768 3018953417; do
+            grep -q "$id" /tmp/apk-strings.txt
           done
-          if unzip -p "dist/vet-bill-check-$VERSION.apk" | strings | grep -q '3940256099942544'; then
+          "$ANDROID_HOME/build-tools/36.0.0/aapt2" dump xmltree \
+            "dist/vet-bill-check-$VERSION.apk" --file AndroidManifest.xml > /tmp/manifest.txt
+          grep -q 'ca-app-pub-2585881738799653~1294808201' /tmp/manifest.txt
+          if grep -q '3940256099942544' /tmp/apk-strings.txt; then
             echo "test ad ID found" >&2; exit 1
           fi
           ls -lh dist
