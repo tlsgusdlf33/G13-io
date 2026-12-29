@@ -46,6 +46,8 @@ jobs:
           echo "::add-mask::$KS_PW"
           printf 'storeFile=signing/upload-keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
             "$KS_PW" "$KS_ALIAS" "$KS_PW" > keystore.properties
+          # 복원 후 .b64 원본은 작업 공간에서 모두 삭제한다(잔존 시 보안 검사 실패).
+          find . -name '*.b64' -type f -delete
       - name: Build release APK and AAB
         run: gradle :app:assembleRelease :app:bundleRelease --no-daemon --console=plain
       - name: Verify and rename artifacts
@@ -75,6 +77,9 @@ jobs:
         run: |
           # 릴리스 자산은 APK/AAB 두 개뿐이어야 하고, 서명 파일이 섞이면 실패한다.
           test "$(ls dist | wc -l)" -eq 2
+          if find . -name '*.b64' -type f | grep -q .; then
+            echo ".b64 file remains" >&2; exit 1
+          fi
           if ls dist | grep -qiE 'keystore|\.jks$|\.properties$|password'; then
             echo "secret file in dist" >&2; exit 1
           fi
